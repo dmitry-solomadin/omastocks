@@ -5,7 +5,7 @@ favorites ticker in the top bar. Built with Quickshell; follows your desktop's
 theme, fonts and scaling. Market data needs no API keys or Python dependencies.
 Optional AI analysis uses your installed agent's existing account and model.
 
-![Omastocks opening on AMD: daily chart, watchlist and stock research](preview.png)
+![Omastocks showing AMD: monthly chart, volume, after-hours price and watchlist](preview.png)
 
 ![A 25-second tour: extended hours, comparing stocks, search, the market overview, the watchlist heatmap and themes](docs/screenshots/tour.gif)
 
