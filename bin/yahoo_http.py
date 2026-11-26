@@ -118,11 +118,19 @@ class KeepAlive:
             except (OSError, http.client.HTTPException) as error:
                 connection.close()
                 raise urllib.error.URLError(error) from error
-            self.connections[parts.netloc] = (connection, awake())
             # The same errors urllib raises, so read() treats both transports alike.
             if response.status >= 400:
+                # Preserve status/headers for retries, cookies and rate limiting,
+                # but retain at most LIMIT bytes of the diagnostic body. Discard
+                # the connection: a truncated body must not leak into its next reply.
+                try:
+                    body = response.read(LIMIT)
+                finally:
+                    response.close()
+                    connection.close()
                 raise urllib.error.HTTPError(request.full_url, response.status, response.reason,
-                                             response.headers, io.BytesIO(response.read()))
+                                             response.headers, io.BytesIO(body))
+            self.connections[parts.netloc] = (connection, awake())
             return response
 
 

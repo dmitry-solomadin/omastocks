@@ -117,13 +117,77 @@ class KeepAliveTests(unittest.TestCase):
         self.assertEqual(len(Connection.made), 2)
         self.assertTrue(Connection.made[0].closed)
 
-    def test_http_errors_match_urllib_and_keep_the_connection(self):
+    def test_http_errors_match_urllib_and_discard_the_connection(self):
         Connection.responses = [Response(404, b"missing")]
         with self.assertRaises(urllib.error.HTTPError) as caught:
             self.open()
         self.assertEqual((caught.exception.code, caught.exception.read()), (404, b"missing"))
+        self.assertTrue(Connection.made[0].closed)
+        self.assertEqual(self.transport.connections, {})
         self.open()
-        self.assertEqual(len(Connection.made), 1)
+        self.assertEqual(len(Connection.made), 2)
+
+    def test_large_http_error_bodies_are_bounded_for_every_framing(self):
+        class Stream(io.BytesIO):
+            consumed = 0
+
+            def close(self):
+                self.consumed = self.tell()
+                super().close()
+
+        class Socket:
+            def makefile(self, *args):
+                return stream
+
+        # Exercise the real HTTPResponse reader. The peer advertises 2 GiB,
+        # but we provide only a prefix: the transport must stop before its end.
+        for code in (404, 503):
+            for framing in ("length", "chunked", "eof"):
+                with self.subTest(code=code, framing=framing):
+                    headers = {
+                        "length": b"Content-Length: 2147483648\r\n",
+                        "chunked": b"Transfer-Encoding: chunked\r\n",
+                        "eof": b"",
+                    }[framing]
+                    prefix = f"HTTP/1.1 {code} Error\r\n".encode() + headers + b"\r\n"
+                    if framing == "chunked":
+                        prefix += b"80000000\r\n"
+                    stream = Stream(prefix + b"x" * (yahoo_http.LIMIT + 1024))
+                    response = http.client.HTTPResponse(Socket())
+                    response.begin()
+                    Connection.responses = [response]
+                    with self.assertRaises(urllib.error.HTTPError) as caught:
+                        self.open()
+                    with caught.exception as error:
+                        self.assertEqual(error.code, code)
+                        self.assertEqual(error.read(), b"x" * yahoo_http.LIMIT)
+                    self.assertEqual(stream.consumed, len(prefix) + yahoo_http.LIMIT)
+                    self.assertTrue(stream.closed)
+                    self.assertTrue(Connection.made[-1].closed)
+                    self.assertEqual(self.transport.connections, {})
+                    previous = Connection.made[-1]
+                    self.assertEqual(self.open(), b"{}")
+                    self.assertIsNot(Connection.made[-1], previous)
+
+    def test_error_body_read_failure_discards_the_connection(self):
+        response = Response(503)
+        Connection.responses = [response]
+        with patch.object(response, "read", side_effect=TimeoutError()):
+            with self.assertRaises(TimeoutError):
+                self.open()
+        self.assertTrue(response.closed)
+        self.assertTrue(Connection.made[-1].closed)
+        self.assertEqual(self.transport.connections, {})
+
+    def test_server_error_retries_use_fresh_connections(self):
+        responses = [Response(503, b"unavailable"), Response(502, b"gateway"), Response(200, b"ok")]
+        Connection.responses = responses.copy()
+        with patch.object(yahoo_http, "reserve", return_value={}), patch.object(yahoo_http.time, "sleep"):
+            request = urllib.request.Request("https://query1.finance.yahoo.com/test")
+            self.assertEqual(yahoo_http.read(request, self.transport), b"ok")
+        self.assertEqual(len(Connection.made), 3)
+        self.assertTrue(all(connection.closed for connection in Connection.made[:2]))
+        self.assertFalse(Connection.made[-1].closed)
 
     def test_yahoo_requests_use_it_with_the_usual_errors(self):
         temporary = tempfile.TemporaryDirectory()
