@@ -33,7 +33,7 @@ Flickable {
             Item { width: root.firstWidth; height: 1 }
             Repeater {
                 model: root.headers
-                Label { required property string modelData; text: modelData; width: root.actualCellWidth; height: Style.space(36); verticalAlignment: Text.AlignVCenter; color: Tone.muted; font.pixelSize: Style.font.bodySmall }
+                Label { required property string modelData; text: modelData; width: root.actualCellWidth; height: Style.space(36); verticalAlignment: Text.AlignVCenter; color: Tone.muted; font.pixelSize: Tone.small }
             }
         }
         Repeater {
@@ -43,11 +43,11 @@ Flickable {
                 required property var modelData
                 width: table.width
                 height: root.rowHeight
-                Rectangle { width: parent.width; height: 1; color: Util.alpha(Commons.Color.foreground, .08) }
+                Rectangle { width: parent.width; height: 1; color: Util.alpha(Tone.ink, .08) }
                 Item {
                     width: root.firstWidth - Style.space(8)
                     height: parent.height
-                    Label { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; text: tableRow.modelData.label; wrapMode: Text.WordWrap; font.pixelSize: Style.font.bodySmall; color: Commons.Color.foreground }
+                    Label { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; text: tableRow.modelData.label; wrapMode: Text.WordWrap; font.pixelSize: Tone.small; color: Tone.ink }
                     MouseArea {
                         id: rowMouse
                         anchors.fill: parent; hoverEnabled: true
@@ -69,8 +69,8 @@ Flickable {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - Style.space(8)
                                 spacing: Style.space(3)
-                                Label { width: parent.width; text: cell.modelData.text || "—"; color: cell.modelData.color || Commons.Color.foreground; font.pixelSize: Style.font.bodySmall }
-                                Label { width: parent.width; visible: !!cell.modelData.subtext; text: cell.modelData.subtext || ""; color: Tone.muted; font.pixelSize: Style.font.bodySmall }
+                                Label { width: parent.width; text: cell.modelData.text || "—"; color: cell.modelData.color || Tone.ink; font.pixelSize: Tone.small }
+                                Label { width: parent.width; visible: !!cell.modelData.subtext; text: cell.modelData.subtext || ""; color: Tone.muted; font.pixelSize: Tone.small }
                             }
                             MouseArea {
                                 id: cellMouse

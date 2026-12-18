@@ -25,8 +25,9 @@ Flow {
             objectName: "benchmark_" + modelData.symbol
             width: lines.implicitWidth + Style.space(20)
             height: lines.implicitHeight + Style.space(12)
-            radius: Style.cornerRadius
-            // A soft backdrop lifts the readout off the sky scene behind the header.
+            radius: Tone.finance ? Style.space(10) : Style.cornerRadius
+            border.width: Tone.finance ? 1 : 0
+            border.color: Tone.line
             color: mouse.containsMouse ? Tone.backdropHovered : Tone.backdrop
             ColumnLayout {
                 id: lines

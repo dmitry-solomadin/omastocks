@@ -35,7 +35,7 @@ RowLayout {
             width: Style.space(9); height: width; radius: width / 2
             x: root.fraction * Math.max(0, parent.width - width)
             anchors.verticalCenter: parent.verticalCenter
-            color: Commons.Color.foreground
+            color: Tone.finance ? Tone.accent : Tone.ink
         }
     }
     Label { text: StockStore.price(root.high); font.bold: true }

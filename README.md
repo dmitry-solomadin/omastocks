@@ -111,6 +111,11 @@ benchmark, instrument or tile to open its Stock view.
 - **Star** a stock to put it in the top bar. Favorites are shared across lists;
   an overflowing ticker scrolls and pauses on hover. Hover a ticker for its day
   chart and range; click it to open that stock.
+- **Settings → General → Finance layout** turns on a [sans-serif layout](docs/screenshots/finance-layout.png)
+  with teal accents that follows desktop light and dark mode. Wide windows show key statistics
+  beside the chart and shortcuts to sections like Financials and News. Narrow
+  windows put the same statistics below the chart. Turn it off to return to the
+  default desktop theme and animated headers.
 - **Settings → General** controls the topbar widget, its fields and width, the sidebar's
   displayed metric, chart volume and event markers, and lists the keyboard shortcuts.
 - Hover a chart for prices; drag to measure an interval. Moving averages are

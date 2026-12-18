@@ -10,6 +10,7 @@ Controls.ScrollView {
     contentWidth: availableWidth
     clip: true
     readonly property var page: StockStore.view === "market" ? marketPage : watchlistPage
+    readonly property var sections: page.item ? page.item.sections : []
     function refresh() { if (page.item) page.item.refresh() }
     // Each page is created on its first visit and then kept, so returning to a
     // tab shows its last data at once while it refreshes in the background.

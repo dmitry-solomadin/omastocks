@@ -7,6 +7,8 @@ import ".."
 ActionButton {
     id: root
     property bool ready: false
+    ink: Tone.finance || selected ? Tone.accent : Tone.ink
+    font.weight: Tone.finance ? Font.DemiBold : Font.Normal
     implicitWidth: Math.ceil(icon.implicitWidth + label.implicitWidth) + Style.space(5) + leftPadding + rightPadding
     contentItem: Row {
         spacing: Style.space(5)

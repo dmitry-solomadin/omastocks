@@ -27,10 +27,10 @@ FloatingWindow {
     readonly property var popupContents: [settingsMenu.contentItem, moveAnalysisPopup.contentItem, bullBearPopup.contentItem, marketBriefPopup.contentItem]
     title: "Stocks"
     visible: false
-    implicitWidth: Style.space(1100)
+    implicitWidth: Style.space(Tone.finance ? 1250 : 1100)
     implicitHeight: Style.space(740)
     minimumSize: Qt.size(Style.space(720), Style.space(500))
-    color: Commons.Color.background
+    color: Tone.paper
     // A compositor close must also clear FloatingWindow's requested visibility.
     onClosed: visible = false
     onMinimizedChanged: StockStore.windowMinimized = minimized
@@ -137,9 +137,56 @@ FloatingWindow {
         }
     }
 
+    // Only one copy is loaded. A narrow window places the same numbers below the plot.
+    Component {
+        id: facts
+        MarketDetails {
+            vertical: content.railShown
+            compact: Tone.finance ? width < Style.space(610) : window.width < Style.space(900)
+            quote: window.quote
+            model: [
+                {name: "Open", value: StockStore.price(window.quote.open)},
+                {name: "Previous close", value: StockStore.price(window.quote.previous)},
+                {name: "52-week range", range: true}
+            ].concat((window.valuationPending ? window.valuationLabels.map(label => ({label: label})) : MarketStore.valuation.metrics || [])
+                .map(metric => ({name: metric.label, value: StockStore.financial(metric.value, metric.kind, metric.currency)})))
+            .concat([{name: "Volume", value: StockStore.compact(window.quote.volume)}])
+            .concat(window.ownershipDetails).concat(window.dividendDetails)
+            .concat([{name: "Exchange", value: window.quote.exchange || "—"}])
+            .concat(MarketStore.valuation.sector || window.valuationPending ? [{name: "Sector", value: MarketStore.valuation.sector || "—"},
+                {name: "Industry", value: MarketStore.valuation.industry || "—"}] : [])
+        }
+    }
+
     Item {
         id: content
         anchors.fill: parent
+        readonly property bool wide: Tone.finance && width - sidebar.width >= Style.space(885)
+        readonly property bool railShown: wide && StockStore.view === "stock" && !MarketStore.compareMode && !!StockStore.selected
+        function jump(target) {
+            if (target === financials && !MarketStore.financialsOpen) MarketStore.toggleFinancials()
+            if (target === analysts && !MarketStore.analystsOpen) MarketStore.toggleSection("analysts")
+            if (target === feedTabs) MarketStore.socialOpen = false
+            // A disclosure can change the scroll extent. Wait for the layout pass.
+            const view = StockStore.view
+            Qt.callLater(() => {
+                if (StockStore.view !== view) return
+                const flick = (view === "stock" ? detailScroll : workspace).contentItem
+                const y = target ? target.mapToItem(flick.contentItem, 0, 0).y - Style.space(12) : 0
+                flick.cancelFlick()
+                flick.contentY = flick.originY + Math.max(0, Math.min(y, flick.contentHeight - flick.height))
+            })
+        }
+        Connections {
+            target: StockStore
+            function onViewChanged() { if (Tone.finance && StockStore.view !== "stock") content.jump(null) }
+            function onSelectedChanged() {
+                if (!Tone.finance || StockStore.view !== "stock") return
+                content.jump(null)
+                factsScroll.contentItem.contentY = 0
+            }
+        }
+        Rectangle { visible: Tone.finance; anchors.fill: parent; color: Tone.paper }
         focus: true
         readonly property var chartRanges: ["1D", "1W", "1M", "3M", "YTD", "1Y", "2Y", "5Y", "ALL"]
         function moveRange(step) {
@@ -196,15 +243,15 @@ FloatingWindow {
         }
         Rectangle {
             id: sidebar
-            width: Style.space(window.width < Style.space(900) ? 245 : 300)
+            width: Style.space(window.width < Style.space(900) ? (Tone.finance ? 238 : 245) : (Tone.finance ? 280 : 300))
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            color: Util.alpha(Commons.Color.foreground, .025)
+            color: Tone.rail
             Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Util.alpha(Commons.Color.foreground, .1) }
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: Style.space(18)
-                spacing: Style.space(16)
+                anchors.margins: Style.space(Tone.finance ? 14 : 18)
+                spacing: Style.space(Tone.finance ? 10 : 16)
                 RowLayout {
                     Layout.fillWidth: true
                     Item {
@@ -212,7 +259,7 @@ FloatingWindow {
                         implicitHeight: wordmark.implicitHeight
                         // The icon glyphs sit slightly high in their buttons; lift the logo to
                         // share their visual centre line.
-                        StocksLogo { id: wordmark; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -Style.space(1) }
+                        StocksLogo { id: wordmark; unit: Style.space(Tone.finance && sidebar.width < Style.space(255) ? 16 : 20); anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -Style.space(1) }
                     }
                     IconButton { text: "󰑐"; hint: window.warning || "Refresh prices · Ctrl+R"; ink: window.warning ? Commons.Color.urgent : Commons.Color.foreground; enabled: !StockStore.refreshing; onClicked: window.refresh() }
                     IconButton { objectName: "openSettings"; text: "󰒓"; hint: "Settings"; onClicked: settingsMenu.open() }
@@ -222,7 +269,20 @@ FloatingWindow {
                     id: search
                     objectName: "stockSearch"
                     Layout.fillWidth: true
-                    placeholderText: "Type to search · Ctrl+S"
+                    placeholderText: Tone.finance ? "Search stocks" : "Type to search · Ctrl+S"
+                    leftPadding: Style.space(Tone.finance ? 37 : 12)
+                    Label {
+                        visible: Tone.finance
+                        anchors.left: parent.left; anchors.leftMargin: Style.space(12)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰍉"; font.family: Style.font.family; font.pixelSize: Style.space(18); color: Tone.muted
+                    }
+                    Label {
+                        anchors.right: parent.right; anchors.rightMargin: Style.space(12)
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: Tone.finance && !search.text && !search.activeFocus
+                        text: "Ctrl+S"; font.pixelSize: Style.space(12); color: Tone.muted
+                    }
                     rightPadding: clearSearch.visible ? clearSearch.width + Style.space(8) : Style.space(12)
                     ActionButton {
                         id: clearSearch
@@ -366,8 +426,8 @@ FloatingWindow {
                         readonly property bool tracked: StockStore.entries.some(entry => entry.symbol === modelData.symbol)
                         Rectangle {
                             anchors.fill: parent
-                            radius: Style.cornerRadius
-                            color: stockRow.modelData.symbol === (list.keyTarget || StockStore.selected) ? Util.alpha(Commons.Color.accent, .1) : rowMouse.containsMouse ? Util.alpha(Commons.Color.foreground, .05) : "transparent"
+                            radius: Tone.finance ? Style.space(10) : Style.cornerRadius
+                            color: stockRow.modelData.symbol === (list.keyTarget || StockStore.selected) ? Util.alpha(Tone.accent, .1) : rowMouse.containsMouse ? Util.alpha(Commons.Color.foreground, .05) : "transparent"
                         }
                         MouseArea {
                             id: rowMouse
@@ -402,7 +462,7 @@ FloatingWindow {
                             RowLayout {
                                 width: parent.width
                                 spacing: Style.space(6)
-                                Label { text: "★"; visible: stockRow.modelData.favorite === true; color: Commons.Color.accent; font.pixelSize: Style.font.bodySmall }
+                                Label { text: "★"; visible: stockRow.modelData.favorite === true; color: Tone.accent; font.pixelSize: Style.font.bodySmall }
                                 Label { text: stockRow.modelData.symbol; font.bold: true }
                                 EventBadge {
                                     objectName: "earnings_" + stockRow.modelData.symbol
@@ -415,13 +475,13 @@ FloatingWindow {
                                 }
                                 Item { Layout.fillWidth: true }
                                 Label { text: StockStore.price(stockRow.modelData.price); visible: stockRow.hasQuote; font.bold: true }
-                                Label { text: StockStore.watchlistMetricText(stockRow.modelData); color: StockStore.watchlistDisplay === "marketCap" ? Tone.muted : StockStore.direction(StockStore.watchlistMetric(stockRow.modelData)); font.pixelSize: Style.font.bodySmall; visible: stockRow.hasQuote }
+                                Label { text: StockStore.watchlistMetricText(stockRow.modelData); color: StockStore.watchlistDisplay === "marketCap" ? Tone.muted : StockStore.direction(StockStore.watchlistMetric(stockRow.modelData)); font.pixelSize: Tone.finance ? Style.space(12) : Style.font.bodySmall; visible: stockRow.hasQuote }
                                 Label { text: stockRow.modelData.exchange || ""; color: Tone.muted; font.pixelSize: Style.font.bodySmall; visible: !stockRow.hasQuote }
                             }
                             RowLayout {
                                 width: parent.width
                                 spacing: Style.space(8)
-                                Label { text: stockRow.modelData.name; color: Tone.muted; font.pixelSize: Style.font.bodySmall; Layout.fillWidth: true }
+                                Label { text: stockRow.modelData.name; color: Tone.muted; font.pixelSize: Tone.small; Layout.fillWidth: true }
                                 PriceChart {
                                     Layout.preferredWidth: Style.space(45)
                                     Layout.preferredHeight: Style.space(20)
@@ -444,7 +504,7 @@ FloatingWindow {
                             padding: 0
                             text: "+"
                             font.pixelSize: Style.space(24)
-                            ink: Commons.Color.accent
+                            ink: Tone.accent
                             hint: "Add " + stockRow.modelData.symbol + " to watchlist"
                             visible: !!StockStore.searchQuery && !stockRow.tracked
                             enabled: !StockStore.adding(stockRow.modelData.symbol)
@@ -463,7 +523,7 @@ FloatingWindow {
                             list.insertionIndex * list.rowStep - (list.contentY - list.originY) - list.spacing / 2))
                         width: list.width - Style.space(8)
                         height: Style.space(2)
-                        color: Commons.Color.accent
+                        color: Tone.accent
                     }
                     Rectangle {
                         parent: list
@@ -474,9 +534,9 @@ FloatingWindow {
                         width: list.width - Style.space(16)
                         height: list.rowHeight
                         radius: Style.cornerRadius
-                        color: Commons.Color.background
+                        color: Tone.paper
                         border.width: 1
-                        border.color: Commons.Color.accent
+                        border.color: Tone.accent
                         Column {
                             anchors.fill: parent
                             anchors.margins: Style.space(10)
@@ -538,7 +598,7 @@ FloatingWindow {
                         ActionButton {
                             objectName: "undoRemove"
                             text: "Undo"
-                            ink: Commons.Color.accent
+                            ink: Tone.accent
                             hint: "Put it back · Ctrl+Z"
                             enabled: !StockStore.editing
                             onClicked: StockStore.undoRemove()
@@ -568,23 +628,92 @@ FloatingWindow {
                 color: Commons.Color.urgent
             }
         }
-        Flow {
+        Item {
             id: viewNavigation
             objectName: "viewNavigation"
             anchors.left: sidebar.right
             anchors.right: parent.right
             anchors.top: yahooBanner.bottom
-            anchors.margins: Style.space(12)
-            spacing: Style.space(4)
-            Repeater {
-                model: [{id:"stock",label:"Stock"},{id:"market",label:"Market"},{id:"watchlist",label:"Watchlist"}]
-                ActionButton {
-                    required property var modelData
-                    objectName: "view_" + modelData.id
-                    text: modelData.label
-                    font.pixelSize: Style.font.bodySmall
-                    selected: StockStore.view === modelData.id
-                    onClicked: StockStore.view = modelData.id
+            anchors.margins: Tone.finance ? 0 : Style.space(12)
+            height: Style.space(Tone.finance ? 55 : 34)
+            Rectangle { visible: Tone.finance; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tone.line }
+            Row {
+                id: mainTabs
+                anchors.left: parent.left
+                anchors.leftMargin: Tone.finance ? Style.space(26) : 0
+                height: parent.height
+                spacing: Style.space(Tone.finance ? 26 : 4)
+                Repeater {
+                    model: [{id:"stock",label:"Stock"},{id:"market",label:"Market"},{id:"watchlist",label:"Watchlist"}]
+                    ActionButton {
+                        required property var modelData
+                        objectName: "view_" + modelData.id
+                        text: modelData.label
+                        height: mainTabs.height
+                        underline: Tone.finance
+                        width: underline ? contentItem.implicitWidth + Style.space(4) : implicitWidth
+                        padding: underline ? 0 : Style.space(10)
+                        font.pixelSize: underline ? Style.space(15) : Style.font.bodySmall
+                        selected: StockStore.view === modelData.id
+                        ink: selected ? Tone.accent : !underline || hovered ? Tone.ink : Tone.muted
+                        onClicked: {
+                            if (underline && selected) content.jump(null)
+                            StockStore.view = modelData.id
+                        }
+                    }
+                }
+            }
+            Row {
+                id: links
+                visible: content.wide && (StockStore.view !== "stock" || (!MarketStore.compareMode && !!StockStore.selected))
+                anchors.left: mainTabs.right
+                anchors.leftMargin: Style.space(22)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Style.space(5)
+                Rectangle { width: 1; height: Style.space(18); color: Tone.line; anchors.verticalCenter: parent.verticalCenter }
+                Repeater {
+                    model: !links.visible ? [] : StockStore.view !== "stock" ? workspace.sections
+                        : StockStore.selectedIsNonCompany ? [{label: "News", target: feedTabs}]
+                        : [{label: "Earnings", target: earnings}, {label: "Financials", target: financials},
+                           {label: "Analysts", target: analysts}, {label: "News", target: feedTabs}]
+                    ActionButton {
+                        required property var modelData
+                        objectName: "jump_" + modelData.label
+                        text: modelData.label
+                        font.pixelSize: Style.space(14)
+                        ink: hovered ? Tone.accent : Tone.muted
+                        onClicked: content.jump(modelData.target)
+                    }
+                }
+            }
+            MarketStatus {
+                id: navStatus
+                visible: Tone.finance && StockStore.view === "stock" && !MarketStore.compareMode && parent.width > (links.visible ? links.x + links.width : mainTabs.x + mainTabs.width) + implicitWidth + Style.space(45)
+                anchors.right: parent.right; anchors.rightMargin: Style.space(26)
+                anchors.verticalCenter: parent.verticalCenter
+                session: stockHeader.session
+            }
+        }
+        Controls.ScrollView {
+            id: factsScroll
+            objectName: "factsScroll"
+            visible: content.railShown
+            anchors.top: viewNavigation.bottom
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            width: visible ? Math.min(Style.space(340), (content.width - sidebar.width) * .325) : 0
+            clip: true
+            contentWidth: availableWidth
+            FastWheel { flickable: factsScroll.contentItem }
+            ColumnLayout {
+                width: factsScroll.availableWidth
+                Loader {
+                    active: content.railShown
+                    sourceComponent: facts
+                    Layout.fillWidth: true
+                    Layout.rightMargin: Style.space(22)
+                    Layout.topMargin: Style.space(22)
+                    Layout.bottomMargin: Style.space(18)
                 }
             }
         }
@@ -602,9 +731,9 @@ FloatingWindow {
             id: detailScroll
             objectName: "detailScroll"
             anchors.left: sidebar.right
-            anchors.right: parent.right
+            anchors.right: factsScroll.left
             anchors.top: viewNavigation.bottom
-            anchors.topMargin: Style.space(8)
+            anchors.topMargin: Style.space(Tone.finance ? 4 : 8)
             anchors.bottom: parent.bottom
             visible: StockStore.view === "stock"
             clip: true
@@ -620,10 +749,29 @@ FloatingWindow {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Style.space(6)
-                        Label { text: StockStore.selected; font.pixelSize: Style.space(22); font.bold: true; Layout.fillWidth: true }
-                        MarketStatus { session: stockHeader.session }
+                        Label {
+                            text: Tone.finance ? (window.quote.name || StockStore.selected) : StockStore.selected
+                            wrapMode: Text.Wrap
+                            maximumLineCount: Tone.finance ? 2 : 1
+                            font.pixelSize: Style.space(!Tone.finance ? 22 : detailScroll.width < Style.space(630) ? 18 : 24)
+                            font.weight: Tone.finance ? Font.DemiBold : Font.Bold
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                        }
+                        Label {
+                            visible: Tone.finance
+                            text: [StockStore.selected, window.quote.exchange].filter(Boolean).join("   ·   ")
+                            font.pixelSize: Style.space(13)
+                            color: Tone.muted
+                            Layout.fillWidth: true
+                        }
+                        MarketStatus {
+                            visible: !navStatus.visible
+                            compact: Tone.finance && detailScroll.width < Style.space(570)
+                            session: stockHeader.session
+                        }
                     }
-                    ActionButton { text: StockStore.starred ? "★" : "☆"; hint: StockStore.starred ? "Remove from bar favorites" : "Show in bar favorites"; ink: StockStore.starred ? Commons.Color.accent : Commons.Color.foreground; backdrop: true; visible: StockStore.tracked; onClicked: StockStore.request(["favorite", StockStore.selected]) }
+                    ActionButton { text: StockStore.starred ? "★" : "☆"; hint: StockStore.starred ? "Remove from bar favorites" : "Show in bar favorites"; ink: StockStore.starred ? Tone.accent : Commons.Color.foreground; backdrop: true; visible: StockStore.tracked; onClicked: StockStore.request(["favorite", StockStore.selected]) }
                     AiButton {
                         objectName: "bullBearCase"
                         visible: AnalysisStore.enabled && !!StockStore.selected && !StockStore.selectedIsNonCompany
@@ -638,14 +786,15 @@ FloatingWindow {
                 ColumnLayout {
                     visible: !!StockStore.selected
                     Layout.fillWidth: true
-                    Layout.margins: Style.space(28)
+                    Layout.margins: Style.space(Tone.finance ? 26 : 28)
+                    Layout.topMargin: Tone.finance ? 0 : Style.space(28)
                     spacing: Style.space(10)
                     ColumnLayout {
                         objectName: "stockQuoteSummary"
                         visible: !MarketStore.compareMode
                         Layout.fillWidth: true
                         spacing: Style.space(10)
-                        Label { text: window.quote.name || StockStore.selected; font.pixelSize: Style.space(18); color: Tone.muted; Layout.fillWidth: true }
+                        Label { visible: !Tone.finance; text: window.quote.name || StockStore.selected; font.pixelSize: Style.space(18); color: Tone.muted; Layout.fillWidth: true }
                         // The regular price and today's change, with any extended-hours
                         // quote at the row's right edge rather than on a line of its own.
                         RowLayout {
@@ -673,9 +822,10 @@ FloatingWindow {
                                         text: StockStore.price(window.quote.price)
                                         value: window.quote.price || 0
                                         key: StockStore.selected
-                                        font.family: Style.font.family
-                                        font.pixelSize: Style.space(48)
-                                        font.bold: true
+                                        font.family: Tone.family
+                                        font.pixelSize: Style.space(!Tone.finance ? 48 : detailScroll.width < Style.space(600) ? 34 : 44)
+                                        font.weight: Tone.finance ? Font.DemiBold : Font.Bold
+                                        color: Tone.ink
                                         font.features: { "tnum": 1 }
                                     }
                                     Label { text: window.quote.currency || ""; color: Tone.muted; Layout.alignment: Qt.AlignBottom; Layout.bottomMargin: Style.space(8) }
@@ -702,11 +852,11 @@ FloatingWindow {
                     Item {
                         Layout.fillWidth: true
                         implicitHeight: Style.space(34)
-                        // Nine equal cells across the full width; the last takes the
-                        // rounding remainder so the row ends at the edge.
+                        Layout.topMargin: Tone.finance ? Style.space(10) : 0
                         Row {
                             id: rangeButtons
-                            anchors.fill: parent
+                            width: Tone.finance ? Math.min(parent.width, Style.space(530)) : parent.width
+                            height: parent.height
                             spacing: Style.space(3)
                             readonly property real cellWidth: Math.max(0, Math.floor((width - spacing * 8) / 9))
                             Repeater {
@@ -715,8 +865,11 @@ FloatingWindow {
                                     required property string modelData
                                     required property int index
                                     objectName: "range_" + modelData
+                                    padding: Style.space(Tone.finance ? 3 : 10)
                                     text: modelData
                                     width: index === 8 ? rangeButtons.width - 8 * (rangeButtons.cellWidth + rangeButtons.spacing) : rangeButtons.cellWidth
+                                    font.pixelSize: Tone.finance ? Tone.small : Style.font.body
+                                    ink: selected ? Tone.accent : !Tone.finance || hovered ? Tone.ink : Tone.muted
                                     selected: StockStore.period === modelData
                                     onHoveredChanged: StockStore.hoverRange(modelData, hovered)
                                     onClicked: StockStore.range(modelData)
@@ -726,7 +879,7 @@ FloatingWindow {
                     }
                     Item {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.max(Style.space(300), Math.min(Style.space(450), window.height - Style.space(480)))
+                        Layout.preferredHeight: Math.max(Style.space(300), Math.min(Style.space(Tone.finance ? 460 : 450), window.height - Style.space(Tone.finance ? 420 : 480)))
                         PriceChart {
                             id: detailChart
                             objectName: "detailChart"
@@ -787,59 +940,20 @@ FloatingWindow {
                         visible: !MarketStore.compareMode
                         Layout.fillWidth: true
                         spacing: Style.space(10)
-                        // The chart's date row already leaves room above it.
-                        SectionDivider { Layout.topMargin: 0 }
-                        RowLayout {
+                        SectionDivider { visible: !Tone.finance; Layout.topMargin: 0 }
+                        Loader {
+                            active: !content.railShown && !MarketStore.compareMode && !!StockStore.selected
+                            visible: active
                             Layout.fillWidth: true
-                            Layout.bottomMargin: Style.space(8)
-                            SectionHeading { text: "MARKET DETAILS"; Layout.fillWidth: true }
-                        }
-                        GridLayout {
-                            objectName: "marketDetailsGrid"
-                            Layout.fillWidth: true
-                            columns: window.width < Style.space(900) ? 2 : 3
-                            uniformCellWidths: true
-                            rowSpacing: Style.space(22)
-                            columnSpacing: Style.space(24)
-                            Repeater {
-                                model: [
-                                    {name: "Open", value: StockStore.price(window.quote.open)},
-                                    {name: "Previous close", value: StockStore.price(window.quote.previous)},
-                                    {name: "52-week range", range: true}
-                                ].concat((window.valuationPending ? window.valuationLabels.map(label => ({label: label})) : MarketStore.valuation.metrics || [])
-                                    .map(metric => ({name: metric.label, value: StockStore.financial(metric.value, metric.kind, metric.currency)})))
-                                .concat([{name: "Volume", value: StockStore.compact(window.quote.volume)}])
-                                .concat(window.ownershipDetails).concat(window.dividendDetails)
-                                .concat([{name: "Exchange", value: window.quote.exchange || "—"}])
-                                .concat(MarketStore.valuation.sector || window.valuationPending ? [{name: "Sector", value: MarketStore.valuation.sector || "—"},
-                                    {name: "Industry", value: MarketStore.valuation.industry || "—"}] : [])
-                                ColumnLayout {
-                                    required property var modelData
-                                    objectName: "marketDetail_" + modelData.name
-                                    Layout.fillWidth: true
-                                    Layout.minimumWidth: 0
-                                    Layout.preferredWidth: 0
-                                    Layout.alignment: Qt.AlignTop
-                                    spacing: Style.space(6)
-                                    Label { text: modelData.name; color: Tone.muted; font.pixelSize: Style.font.bodySmall; Layout.fillWidth: true }
-                                    Label { visible: !modelData.range; text: modelData.value || ""; font.bold: true; Layout.fillWidth: true; wrapMode: Text.Wrap }
-                                    RangeGauge {
-                                        objectName: modelData.range ? "yearRangeGauge" : ""
-                                        visible: modelData.range === true
-                                        Layout.fillWidth: true
-                                        low: window.quote.yearLow; high: window.quote.yearHigh; price: window.quote.price
-                                    }
-                                    HoverHandler { id: detailHover; enabled: !!modelData.hint }
-                                    Ui.PanelToolTip { visible: detailHover.hovered && !!modelData.hint; text: modelData.hint || "" }
-                                }
-                            }
+                            Layout.topMargin: Tone.finance ? Style.space(12) : 0
+                            sourceComponent: facts
                         }
                         SectionDivider { visible: !StockStore.selectedIsNonCompany }
-                        EarningsPanel { visible: !StockStore.selectedIsNonCompany; Layout.fillWidth: true }
+                        EarningsPanel { id: earnings; visible: !StockStore.selectedIsNonCompany; Layout.fillWidth: true }
                         SectionDivider { visible: !StockStore.selectedIsNonCompany }
-                        FinancialsPanel { visible: !StockStore.selectedIsNonCompany; Layout.fillWidth: true; verticalFlickable: detailScroll.contentItem }
+                        FinancialsPanel { id: financials; visible: !StockStore.selectedIsNonCompany; Layout.fillWidth: true; verticalFlickable: detailScroll.contentItem }
                         SectionDivider { visible: !StockStore.selectedIsNonCompany }
-                        AnalystsPanel { visible: !StockStore.selectedIsNonCompany; Layout.fillWidth: true }
+                        AnalystsPanel { id: analysts; visible: !StockStore.selectedIsNonCompany; Layout.fillWidth: true }
                         SectionDivider { visible: !StockStore.selectedIsNonCompany }
                         CompanyActivity { id: companyActivity; visible: !StockStore.selectedIsNonCompany; Layout.fillWidth: true }
                         SectionDivider {}

@@ -43,7 +43,8 @@ RowLayout {
             visible: !selector.revealed
             text: StockStore.watchlistName
             color: dropdown.foreground
-            font.family: dropdown.fontFamily
+            font.family: Tone.finance ? Tone.family : dropdown.fontFamily
+            font.weight: Tone.finance ? Font.DemiBold : Font.Normal
             font.pixelSize: Style.font.body
             textFormat: Text.PlainText
             elide: Text.ElideRight

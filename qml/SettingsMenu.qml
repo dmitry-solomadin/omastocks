@@ -157,6 +157,18 @@ Controls.Popup {
                     ColumnLayout {
                         width: generalScroll.availableWidth
                         spacing: Style.space(8)
+                        SectionHeading { text: "APPEARANCE" }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: "Finance layout"; Layout.fillWidth: true }
+                            ThemedSwitch {
+                                objectName: "financeLayout"
+                                checked: Tone.finance
+                                enabled: menu.shell !== null
+                                Accessible.name: "Use Finance layout"
+                                onToggled: menu.saveSetting("financeLayout", !checked)
+                            }
+                        }
                         SectionHeading { text: "CHART" }
                         RowLayout {
                             Layout.fillWidth: true

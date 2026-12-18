@@ -51,7 +51,7 @@ GridLayout {
                     Layout.fillWidth: true
                     implicitHeight: lines.implicitHeight + Style.space(12)
                     radius: Style.cornerRadius
-                    color: rowMouse.containsMouse ? Util.alpha(Commons.Color.foreground, .05) : "transparent"
+                    color: rowMouse.containsMouse ? Util.alpha(Tone.ink, .05) : Tone.finance ? Tone.panel : "transparent"
                     ColumnLayout {
                         id: lines
                         anchors.left: parent.left
@@ -63,14 +63,14 @@ GridLayout {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: Style.space(8)
-                            Label { text: row.modelData.name; Layout.fillWidth: true; font.pixelSize: Style.font.bodySmall }
+                            Label { text: row.modelData.name; Layout.fillWidth: true; font.pixelSize: Tone.small }
                             Label {
                                 text: root.change(row.modelData, row.quote)
                                 color: StockStore.direction(row.modelData.format === "yield" ? row.quote.change : row.quote.percent)
-                                font.pixelSize: Style.font.bodySmall
+                                font.pixelSize: Tone.small
                             }
                         }
-                        Label { text: Assets.price(row.modelData, row.quote.price); color: Tone.muted; font.pixelSize: Style.font.bodySmall; Layout.fillWidth: true }
+                        Label { text: Assets.price(row.modelData, row.quote.price); color: Tone.muted; font.pixelSize: Tone.small; Layout.fillWidth: true }
                     }
                     MouseArea {
                         id: rowMouse

@@ -390,6 +390,13 @@ omarchy-shell io.github.dmitry-solomadin.omastocks status
 
 Check Stock, Market and Watchlist; test chart comparison, list selection and settings
 at compact and wide window sizes. Close and reopen it from the compositor.
+With **Settings → General → Finance layout** on, open a company in a wide
+window. Check that `dump factsScroll` shows the statistics and that
+`activate jump_Financials` opens the section and scrolls to it. Narrow the
+window and check that the same grid now appears once below the chart.
+Compare should use the full content width. Switch the layout off and confirm
+the animated header returns with the same symbol and range selected.
+
 For new screenshots, capture the current rendered app after its data
 loads; keep the cover and gallery consistent with the current branch. Full-window
 captures are **1850 × 1400**; gallery thumbnails in `docs/screenshots/thumbs/` are

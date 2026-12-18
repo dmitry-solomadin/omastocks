@@ -18,14 +18,14 @@ ColumnLayout {
         Layout.alignment: Qt.AlignRight
         text: root.quote ? root.quote.label.toUpperCase() + (StockStore.quote.stale ? " · SAVED DATA" : "") : ""
         color: Tone.muted
-        font.pixelSize: Style.font.bodySmall
+        font.pixelSize: Tone.small
         font.letterSpacing: 1
     }
     Label {
         objectName: "extendedPrice"
         Layout.alignment: Qt.AlignRight
         text: root.quote ? StockStore.price(root.quote.price) : ""
-        font.pixelSize: Style.font.title
+        font.pixelSize: Tone.finance ? Style.space(24) : Style.font.title
         font.bold: true
     }
     Label {
@@ -35,7 +35,7 @@ ColumnLayout {
         text: root.quote && root.quote.change !== null ? (root.quote.change >= 0 ? "+" : "") + StockStore.price(root.quote.change)
             + " (" + StockStore.percent(root.quote.percent) + ")" : ""
         color: StockStore.direction(root.quote ? root.quote.change : null)
-        font.pixelSize: Style.font.bodySmall
+        font.pixelSize: Tone.small
     }
     HoverHandler { id: hover }
     Ui.PanelToolTip {

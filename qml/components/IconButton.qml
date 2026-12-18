@@ -9,5 +9,6 @@ ActionButton {
     implicitWidth: Style.space(34)
     implicitHeight: Style.space(34)
     padding: 0
+    font.family: Style.font.family
     font.pixelSize: Style.space(18)
 }

@@ -192,7 +192,7 @@ Item {
         function onGainChanged() { canvas.requestPaint() }
         function onLossChanged() { canvas.requestPaint() }
     }
-    FontMetrics { id: axisMetrics; font.family: Style.font.family; font.pixelSize: Style.font.bodySmall }
+    FontMetrics { id: axisMetrics; font.family: Tone.family; font.pixelSize: Style.font.bodySmall }
     Timer { interval: 30000; running: root.period === "1D" && root.visible && StockStore.windowOpen; repeat: true; triggeredOnStart: true; onTriggered: root.now = Date.now() / 1000 }
     Canvas {
         id: canvas
@@ -355,7 +355,7 @@ Item {
                 width: Style.spaceReal(10.4); height: width; radius: width / 2
                 color: root.selectionColor
                 border.width: 2
-                border.color: Commons.Color.background
+                border.color: Tone.paper
             }
         }
     }
@@ -373,7 +373,7 @@ Item {
         y: root.hoveredPoint ? root.pointY(root.hoveredPoint[1]) - height / 2 : 0
         width: Style.spaceReal(10.4); height: width; radius: width / 2
         color: root.lineColor
-        border.color: Commons.Color.background
+        border.color: Tone.paper
         border.width: 2
     }
     // One line above the plot: a dragged selection's change and time range,
@@ -493,7 +493,7 @@ Item {
             y: root.axisY(modelData.percent) - height / 2
             width: Style.spaceReal(10.4); height: width; radius: width / 2
             color: modelData.color
-            border.width: 2; border.color: Commons.Color.background
+            border.width: 2; border.color: Tone.paper
         }
     }
     Rectangle {
@@ -506,7 +506,7 @@ Item {
         y: Math.max(root.topInset, Math.min(root.topInset + root.plotHeight - height, pointer.mouseY - height - Style.space(12)))
         width: hoverContent.implicitWidth + Style.space(24)
         height: hoverContent.implicitHeight + Style.space(20)
-        color: Commons.Color.background
+        color: Tone.paper
         border.width: 1; border.color: Util.alpha(Commons.Color.foreground, .2)
         radius: Style.cornerRadius
         ColumnLayout {

@@ -11,18 +11,18 @@ Row {
     property real unit: Style.space(20)
     spacing: unit * .45
     Accessible.role: Accessible.StaticText
-    Accessible.name: "Stocks"
+    Accessible.name: Tone.finance ? "Omastocks" : "Stocks"
     function play() { grow.restart() }
-    CandleMark { id: mark; unit: root.unit; anchors.verticalCenter: parent.verticalCenter }
+    CandleMark { id: mark; unit: root.unit; color: Tone.accent; hollow: Tone.finance ? Tone.rail : Tone.paper; anchors.verticalCenter: parent.verticalCenter }
     Text {
         anchors.verticalCenter: parent.verticalCenter
-        text: "Stocks"
-        color: Commons.Color.foreground
+        text: root.Accessible.name
+        color: Tone.ink
         font.family: "Adwaita Sans"
         font.weight: Font.Bold
         font.pixelSize: root.unit * 1.05
         textFormat: Text.PlainText
         renderType: Text.NativeRendering
     }
-    NumberAnimation { id: grow; target: mark; property: "rise"; from: 0; to: 1; duration: 520; easing.type: Easing.OutCubic }
+    NumberAnimation { id: grow; target: mark; property: "rise"; from: 0; to: 1; duration: Tone.finance ? Style.duration(190) : 520; easing.type: Easing.OutCubic }
 }
