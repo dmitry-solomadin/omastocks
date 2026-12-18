@@ -14,13 +14,15 @@ Controls.AbstractButton {
     property bool collapsible: false
     property bool open: true
     property string hint: ""
+    readonly property color ink: hovered && collapsible ? (Tone.finance ? Tone.accent : Tone.ink)
+        : (Tone.finance ? Tone.ink : Tone.muted)
     enabled: collapsible || hint !== ""
     hoverEnabled: enabled
     padding: 0
     implicitWidth: row.implicitWidth
     implicitHeight: Style.space(34)
-    font.family: Style.font.family
-    font.pixelSize: Style.font.bodySmall
+    font.family: Tone.family
+    font.pixelSize: Tone.finance ? Style.space(17) : Style.font.bodySmall
     Accessible.name: text
     Accessible.role: collapsible ? Accessible.Button : Accessible.StaticText
     Accessible.description: hint
@@ -32,18 +34,19 @@ Controls.AbstractButton {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Style.space(8)
             Label {
-                text: root.text
-                color: root.hovered && root.collapsible ? Commons.Color.foreground : Tone.muted
+                text: Tone.finance && root.text === root.text.toUpperCase() && root.text.length > 3 && !["STOCKTWITS", "AI ANALYSIS"].includes(root.text)
+                    ? root.text.slice(0, 1) + root.text.slice(1).toLowerCase() : root.text
+                color: root.ink
                 font.family: root.font.family
                 font.pixelSize: root.font.pixelSize
-                font.bold: true
-                font.letterSpacing: Style.space(1)
+                font.weight: Tone.finance ? Font.DemiBold : Font.Bold
+                font.letterSpacing: Tone.finance ? 0 : Style.space(1)
             }
             Label {
                 visible: root.collapsible
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.open ? "▾" : "▸"
-                color: root.hovered && root.collapsible ? Commons.Color.foreground : Tone.muted
+                color: root.ink
                 font.pixelSize: root.font.pixelSize
             }
         }

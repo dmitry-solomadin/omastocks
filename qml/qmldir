@@ -49,6 +49,7 @@ SocialPanel 1.0 stock/SocialPanel.qml
 EarningsPanel 1.0 stock/EarningsPanel.qml
 FinancialsPanel 1.0 stock/FinancialsPanel.qml
 FundamentalComparison 1.0 stock/FundamentalComparison.qml
+MarketDetails 1.0 stock/MarketDetails.qml
 ExtendedQuote 1.0 stock/ExtendedQuote.qml
 AnalystsPanel 1.0 stock/AnalystsPanel.qml
 AnalystTargetGauge 1.0 stock/AnalystTargetGauge.qml

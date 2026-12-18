@@ -16,7 +16,7 @@ Controls.AbstractButton {
     property string hint: ""
     padding: Style.space(12)
     implicitHeight: Style.space(38)
-    font.family: Style.font.family
+    font.family: Tone.family
     font.pixelSize: Style.font.body
     hoverEnabled: true
     Accessible.name: hint || text

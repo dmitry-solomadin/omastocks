@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
+import ".."
 
 // Readable secondary text. Themes define `muted` for subtle accents; on some
 // light themes it sits almost on the background (Rosé Pine Dawn: 1.5:1). Keep
@@ -31,11 +32,24 @@ QtObject {
     }
 
     readonly property bool light: Commons.Color.background.hslLightness > .5
-    readonly property color muted: readable(Commons.Color.background)
+
+    // The optional layout follows the desktop's light/dark mode and scale.
+    readonly property bool finance: StockStore.barSettings.financeLayout === true
+    readonly property string family: finance ? "Adwaita Sans" : Style.font.family
+    readonly property int body: finance ? Math.max(Style.font.body, Style.space(14)) : Style.font.body
+    readonly property int small: finance ? Style.space(13) : Style.font.bodySmall
+    readonly property color paper: !finance ? Commons.Color.background : light ? "#fbfcfc" : "#161819"
+    readonly property color rail: !finance ? Util.alpha(Commons.Color.foreground, .025) : light ? "#f1f4f4" : "#101213"
+    readonly property color panel: light ? "#ffffff" : "#1e2122"
+    readonly property color ink: !finance ? Commons.Color.foreground : light ? "#1b2526" : "#eef1f0"
+    readonly property color accent: !finance ? Commons.Color.accent : light ? "#00686e" : "#65d5d2"
+    readonly property color muted: !finance ? readable(Commons.Color.background) : light ? "#536365" : "#a1adae"
+    readonly property color line: light ? "#d8e0e0" : "#323738"
+
     // Input and control outlines, which the theme's faint borders leave nearly
     // invisible on light backgrounds.
     readonly property color border: Util.alpha(Commons.Color.foreground, light ? .3 : .12)
     // A soft backdrop that lifts controls off the sky scene behind page headers.
-    readonly property color backdrop: Util.alpha(Commons.Color.background, .55)
-    readonly property color backdropHovered: Qt.tint(Util.alpha(Commons.Color.background, .7), Util.alpha(Commons.Color.foreground, .07))
+    readonly property color backdrop: finance ? panel : Util.alpha(Commons.Color.background, .55)
+    readonly property color backdropHovered: Qt.tint(finance ? panel : Util.alpha(Commons.Color.background, .7), Util.alpha(ink, .07))
 }

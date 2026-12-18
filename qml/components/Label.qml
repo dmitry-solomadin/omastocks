@@ -1,12 +1,12 @@
 import QtQuick
 import qs.Commons
-import qs.Commons as Commons
+import ".."
 
 Text {
-    color: Commons.Color.foreground
-    font.family: Style.font.family
-    font.pixelSize: Style.font.body
+    color: Tone.ink
+    font.family: Tone.family
+    font.pixelSize: Tone.body
     textFormat: Text.PlainText
     elide: Text.ElideRight
-    renderType: Text.NativeRendering
+    renderType: Tone.finance ? Text.QtRendering : Text.NativeRendering
 }

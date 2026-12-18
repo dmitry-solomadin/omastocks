@@ -13,7 +13,7 @@ Row {
         implicitHeight: Style.space(24)
         padding: Style.space(6)
         implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
-        font.pixelSize: Style.font.bodySmall
+        font.pixelSize: Tone.small
     }
     AiButton {
         id: explain
@@ -23,9 +23,9 @@ Row {
         padding: Style.space(6)
         topPadding: 0
         bottomPadding: 0
-        font.pixelSize: Style.font.bodySmall
+        font.pixelSize: Tone.small
         text: "Explain move"
-        ink: Tone.muted
+        ink: Tone.finance ? Tone.accent : Tone.muted
         ready: !!AnalysisStore.report.summary
         hint: "Research the latest price move with your agent, independently of the chart range"
         onClicked: AnalysisStore.show()
@@ -40,7 +40,7 @@ Row {
         rightPadding: Style.space(4)
         text: "MA"
         color: Tone.muted
-        font.pixelSize: Style.font.bodySmall
+        font.pixelSize: Tone.small
     }
     // Daily averages exist from 1M up; shorter ranges leave them out.
     Repeater {
@@ -64,7 +64,7 @@ Row {
         // On at once when clicked; the regular chart stays until extended data arrives.
         enabled: !MarketStore.extendedUnavailable(StockStore.selected)
         selected: MarketStore.showExtended && enabled
-        ink: selected ? Commons.Color.accent : Tone.muted
+        ink: selected ? Tone.accent : Tone.muted
         // Only a click that found no data explains the greyed-out button.
         hint: MarketStore.extendedRequest.busy ? "Loading extended hours…"
             : MarketStore.noExtended[StockStore.selected] === true && MarketStore.extendedClicked === StockStore.selected

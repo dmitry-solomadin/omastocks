@@ -10,21 +10,24 @@ Item {
     id: root
     default property alias content: row.data
     readonly property alias session: session
-    implicitHeight: row.implicitHeight + Style.space(48)
+    implicitHeight: row.implicitHeight + Style.space(Tone.finance ? 32 : 48)
     MarketSession { id: session; active: root.visible && StockStore.windowOpen }
-    MarketSky { anchors.fill: parent; session: session }
+    MarketSky { visible: !Tone.finance; anchors.fill: parent; session: session }
     RowLayout {
         id: row
         anchors.fill: parent
-        anchors.margins: Style.space(24)
-        spacing: Style.space(12)
+        anchors.margins: Style.space(Tone.finance ? 16 : 24)
+        anchors.leftMargin: Style.space(Tone.finance ? 26 : 24)
+        anchors.rightMargin: anchors.leftMargin
+        spacing: Style.space(Tone.finance ? 8 : 12)
     }
     // Painted over the content, then dissolved to reveal it. It takes no input,
     // so the header stays clickable. Replays each time the window opens here.
     StocksIntro { id: intro; anchors.fill: parent }
     Connections {
         target: StockStore
-        function onWindowOpenChanged() { if (StockStore.windowOpen && root.visible) intro.play(); else if (!StockStore.windowOpen) intro.stop() }
+        function onWindowOpenChanged() { if (!Tone.finance && StockStore.windowOpen && root.visible) intro.play(); else if (!StockStore.windowOpen) intro.stop() }
     }
-    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Util.alpha(Commons.Color.foreground, .09) }
+    Connections { target: Tone; function onFinanceChanged() { if (Tone.finance) intro.stop() } }
+    Rectangle { visible: !Tone.finance; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Util.alpha(Commons.Color.foreground, .09) }
 }

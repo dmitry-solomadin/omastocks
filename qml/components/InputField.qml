@@ -26,17 +26,17 @@ Controls.TextField {
     implicitHeight: Style.space(38)
     color: Commons.Color.foreground
     placeholderTextColor: Tone.muted
-    selectionColor: Util.alpha(Commons.Color.accent, .3)
+    selectionColor: Util.alpha(Tone.accent, .3)
     selectedTextColor: Commons.Color.foreground
-    font.family: Style.font.family
+    font.family: Tone.family
     font.pixelSize: Style.font.body
     leftPadding: Style.space(12)
     rightPadding: Style.space(12)
     background: Rectangle {
-        color: Util.alpha(Commons.Color.foreground, .04)
-        radius: Style.cornerRadius
+        color: Tone.finance ? Tone.panel : Util.alpha(Commons.Color.foreground, .04)
+        radius: Tone.finance ? Style.space(11) : Style.cornerRadius
         border.width: 1
-        border.color: root.activeFocus ? Commons.Color.accent : Tone.border
+        border.color: root.activeFocus ? Tone.accent : Tone.border
     }
     // Own edits announce themselves as Qt's would, for `onTextEdited` handlers.
     function apply(edit) {
